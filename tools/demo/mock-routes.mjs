@@ -148,6 +148,67 @@ export async function handleBe(method, path, params, db) {
     return { body: { rows, total: rows.length, page: 1, pageSize: 20 } };
   }
 
+  // 어드민 › 라이선스 및 구독(워크벤치). 데모 DB 의 라이선스를 콘솔 응답 모양으로 싣는다.
+  // 번호는 BE 처럼 마스킹된 값만 싣는다.
+  if (path.startsWith("/v1/commerce/admin/console/overview")) {
+    const stores = await db.query(`SELECT id, name, display_name FROM stores WHERE is_deleted = false ORDER BY name`);
+    const out = [];
+    for (const s of stores.rows) {
+      const ls = await licenses(db, s.id);
+      const owners = await db.query(
+        `SELECT u.name FROM user_stores us JOIN auth."user" u ON u.id = us.user_id WHERE us.store_id = $1 AND us.role = 'owner'`,
+        [s.id]
+      );
+      out.push({
+        storeId: s.id,
+        storeName: s.display_name || s.name,
+        ownerPhones: ["010-****-0000"],
+        ownerNames: owners.rows.map((r) => r.name),
+        hasBillingKey: true,
+        potatoRemaining: 119900,
+        licenses: ls.map((l, i) => ({
+          licenseId: l.id,
+          deviceName: l.kiosk_device_name,
+          planId: l.plan_id,
+          planName: l.plan_name,
+          planPriceKrw: 39000,
+          billingCycleDays: 30,
+          origin: l.origin,
+          isActive: l.is_active,
+          activationKey: l.activation_key,
+          isDeleted: l.is_deleted,
+          expiresAt: new Date(l.expires_at).toISOString(),
+          printQuota: null,
+          printQuotaUsed: l.print_quota_used,
+          offlineAllowed: l.offline_allowed,
+          canUpdate: l.can_update,
+          canUse: l.can_use,
+          easyPayEnabled: !!l.easy_pay_enabled,
+          lightOverlayEnabled: !!l.light_overlay_enabled,
+          relightEnabled: !!l.relight_enabled,
+          remoteCaptureEnabled: !!l.remote_capture_enabled,
+          notes: null,
+          subscription: {
+            id: `00000000-0000-4000-8000-0000000000f${i + 1}`,
+            status: "active",
+            nextBillingAt: iso(23),
+            currentPeriodEnd: iso(23),
+            cancelAtPeriodEnd: false,
+            chargeAttemptCount: 0,
+            lastChargeError: null,
+            lastChargeAttemptAt: null,
+            endPlanId: null,
+            endPlanName: null,
+            endExpiresAt: null
+          },
+          lastNotification: null,
+          succession: null
+        }))
+      });
+    }
+    return { body: { stores: out, notificationsConfigured: true } };
+  }
+
   let m = path.match(/^\/v1\/media\/store-resources\/([^/]+)\/(frame-categories|filters)$/);
   if (m) {
     const table = m[2] === "filters" ? "store_filters" : "store_frame_categories";

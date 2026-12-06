@@ -2,6 +2,7 @@
 // ★ 화면 모듈보다 먼저 평가돼야 한다 — 화면들이 모듈 최상단에서 SDK 를 잡는다.
 import { createFakeSDK } from "@kiosk/sdk/fake";
 import { state, frameJson, frameThumb, categoryEntities, FILTERS, defaultConfig, NEW_FRAME, NEW_THEME, themeMedia } from "./fixtures";
+import { licenseInfo, lightAffected, relightStatus } from "./license";
 
 const ok = <T,>(data: T, message?: string) => Promise.resolve({ status: "success" as const, data, message });
 
@@ -50,7 +51,15 @@ const agentAPI: Record<string, (...args: unknown[]) => unknown> = {
   scanFilterDirectory: () => ok({ filters: FILTERS.map((f) => ({ filterId: f.id, filterName: f.name })) }),
   deleteFrameFiles: () => ok({}),
 
-  cameraList: () => ok({ cameras: [{}] })
+  cameraList: () => ok({ cameras: [{}] }),
+
+  // ── 라이선스 탭 ── 상황은 주소로 고른다(`license.ts` 참고).
+  licenseCheck: () => ok(licenseInfo()),
+  // 이 둘은 감싸지 않은 값을 그대로 돌려준다(키오스크 메인 프로세스와 같은 형태).
+  licenseGetSyncStatus: () => Promise.resolve({ mode: "online", last_success_at: new Date(Date.now() - 4 * 60_000).toISOString() }),
+  licenseGetDeviceName: () => Promise.resolve({ override: "1번 부스", effective: "1번 부스", hostname: "DEMO-KIOSK-01" }),
+  licenseGetLightOverlayStatus: () => ok({ affected: lightAffected() }),
+  licenseGetRelightStatus: () => ok(relightStatus())
 };
 
 // 그 밖의 호출은 전부 "성공, 빈 데이터". on* 구독은 해제 함수를 돌려준다.

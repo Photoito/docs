@@ -21,7 +21,8 @@ export const DEMO_USER = {
   name: "김포토",
   email: "owner@demo.photoito.example",
   phoneNumber: "+821000000000",
-  role: "user",
+  // 어드민 화면을 찍을 때만 DEMO_ROLE=admin 으로 띄운다(가게 화면은 사장님 그대로).
+  role: process.env.DEMO_ROLE || "user",
   banned: false,
   approved: true,
   locale: "ko"
