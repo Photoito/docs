@@ -7,12 +7,16 @@
 ```
 docs.json          사이트 설정과 목차
 index.mdx          가이드 홈
+support.mdx        문의하기 (채널톡)
 install/           설치 및 수리
 dashboard/         대시보드 화면별 안내
 troubleshooting/   오류 해결하기
 drafts/            아직 쓰지 않은 쪽 (사이트에 올라가지 않는다)
-images/ko/         스크린샷과 설명 그림
+images/            로고, images/ko/ 에 스크린샷과 설명 그림
+logo/              파비콘
+channeltalk.js     모든 쪽에 채널톡 버튼을 띄우는 스크립트
 tools/             스크린샷 생성 도구 (사이트에 올라가지 않는다)
+site/              같은 원문으로 만드는 새 정적 가이드 사이트 (Mintlify 는 싣지 않는다)
 ```
 
 ## 미리보기
@@ -22,6 +26,17 @@ npx mint@latest dev
 ```
 
 `docs.json` 의 목차를 바꾼 뒤에는 미리보기를 껐다 켜야 반영된다.
+
+## 새 가이드 사이트 (`site/`)
+
+Mintlify 와 별도로, 루트의 `docs.json` 과 `*.mdx` 를 그대로 읽어 정적 HTML 로 만드는 사이트가 `site/` 에 있다(원문은 바꾸지 않는다). 쪽마다 `.md`·`llms.txt`·sitemap·검색 색인(Ctrl K·⌘K)을 함께 만들고, Cloudflare Worker 정적 에셋으로 올린다. 지금은 workers.dev 임시 주소이고, `docs.photoito.kr` 로 옮길 때 `wrangler.jsonc` 와 `SITE_URL` 을 바꾼다.
+
+```bash
+cd site
+bun build.ts        # dist/ 생성 (키오스크 관리자 비밀번호가 결과물에 남으면 빌드가 멈춘다)
+bun check.ts        # 남은 MDX 문법·안쪽 링크·제목·그림 검사
+bun run dev         # 빌드 후 wrangler dev
+```
 
 ## 새 쪽 추가하기
 
